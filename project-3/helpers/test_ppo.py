@@ -120,6 +120,7 @@ def loss_of(new_lp, old_lp, adv, new_v=None, ret=None, ent=None, clip_eps=0.2, c
     loss, info = ppo_loss(new_lp, old_lp, adv,
                           zeros if new_v is None else new_v, zeros if ret is None else ret,
                           zeros if ent is None else ent, clip_eps, c1, c2)
+    assert isinstance(loss, torch.Tensor), "ppo_loss must return the loss as a torch tensor (not a float)"
     assert loss.dim() == 0, "ppo_loss must return a scalar loss"
     for key in ["policy_loss", "value_loss", "entropy", "approx_kl", "clip_frac"]:
         assert key in info, f"info is missing '{key}'"
@@ -140,6 +141,7 @@ def test_loss_clipped_positive_adv_zero_grad():
     # A > 0 and the ratio has already grown past 1 + eps: no further push.
     new_lp = t(math.log(1.5)).reshape(1).requires_grad_()
     loss, info = loss_of(new_lp, t(0.0).reshape(1), t(1.0).reshape(1))
+    assert loss.requires_grad, "no gradient flows into the loss: did you detach new_log_prob or use .item()?"
     loss.backward()
     assert torch.allclose(new_lp.grad, t(0.0)), "the clipped term should give zero gradient"
     assert torch.allclose(loss, t(-1.2))
@@ -151,6 +153,7 @@ def test_loss_clipped_negative_adv_has_grad():
     # The pessimistic min keeps the unclipped term, so the gradient still pulls it back.
     new_lp = t(math.log(1.5)).reshape(1).requires_grad_()
     loss, _ = loss_of(new_lp, t(0.0).reshape(1), t(-1.0).reshape(1))
+    assert loss.requires_grad, "no gradient flows into the loss: did you detach new_log_prob or use .item()?"
     loss.backward()
     assert torch.allclose(loss, t(1.5))
     assert new_lp.grad.abs().item() > 0.1

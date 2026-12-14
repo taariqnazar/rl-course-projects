@@ -67,7 +67,7 @@ By **200 000 steps** (a minute or two), a correct implementation shows all of th
 - `return` has risen from about −150 to above 0 (−50 at the very least),
 - `KL` is small and positive, about 0.001–0.01,
 - `clip` is about 0.01–0.15,
-- `ent` has fallen from 1.39 to about 0.7–1.0,
+- `ent` has fallen from 1.39 to about 0.7–1.1,
 - `EV` is above 0.5 most of the time.
 
 If not, stop and look at the checklist at the end of this page before you start long runs.
@@ -123,7 +123,7 @@ plot_diagnostics("runs/LunarLander-v3/default/seed0.json")              # KL, cl
 | `KL` (approx. KL) | How far one update moved the policy from the one that collected the data. | Small and positive, about 0.001–0.01 on Lunar Lander. Above about 0.05: the policy is changing too fast. Exactly 0 all the time: the policy is not changing. |
 | `clip` (clip fraction) | The fraction of samples whose ratio left $[1-\epsilon, 1+\epsilon]$. | About 0–0.2. Near 1: something is wrong with the ratio. |
 | `ent` (entropy) | How random the policy is. | Starts at its maximum (ln 2 ≈ 0.69 for CartPole, ln 4 ≈ 1.39 for Lunar Lander) and decreases slowly. |
-| `EV` (explained variance) | How well $V$ predicts the value targets: 1 is perfect, 0 is no better than a constant. | Rises above 0 and, on Lunar Lander, towards 0.5–0.9. It stays low on CartPole early on, which is fine. |
+| `EV` (explained variance) | How well $V$ predicts the value targets: 1 is perfect, 0 is no better than a constant. | On Lunar Lander: rises above 0 and towards 0.5–0.9. Judge EV on Lunar Lander only: on CartPole it can be very negative even when the task is solved, because the returns barely vary. |
 
 ## When it does not learn: common bugs and their symptoms
 
@@ -131,7 +131,7 @@ plot_diagnostics("runs/LunarLander-v3/default/seed0.json")              # KL, cl
 |---|---|
 | Return gets *worse* over time, entropy collapses quickly | Sign error: the loss must be *minus* the objective $L^{CLIP}$. |
 | `KL` and `clip` huge from the first update | Ratio computed as `new_log_prob / old_log_prob`. The ratio of probabilities is `exp(new_log_prob - old_log_prob)`. |
-| Tests pass but nothing is learned, `KL` is exactly 0 | `optimizer.step()` missing, or `optimizer.zero_grad()` missing so that gradients pile up. |
+| Tests pass, but learning is slow or erratic | `optimizer.zero_grad()` missing, so gradients from earlier minibatches pile up. |
 | `EV` stays negative on Lunar Lander | Value targets wrong: `returns` must be `advantages + values`, computed *before* normalising the advantages. |
 | GAE tests about episode ends fail | The done mask is missing in one of the two places in the recursion, or it uses the wrong time index: $d_t$ belongs to step $t$. |
 | Training is unstable, returns jump around a lot | Advantages not normalised per minibatch, or the gradient is not clipped. |

@@ -244,7 +244,7 @@ class Logger:
         self._recent.append(ret)
 
     def log_update(self, step: int, info: dict[str, float]) -> None:
-        self.updates.append({"step": step, **info})
+        self.updates.append({"step": step, **{k: float(v) for k, v in info.items()}})
 
     def status_line(self, step: int, elapsed_s: float) -> str:
         """One line per update: average return of the last 20 episodes and the diagnostics."""

@@ -4,6 +4,7 @@ import os
 
 import gymnasium as gym
 import numpy as np
+import pytest
 import torch
 
 from helpers import (
@@ -147,3 +148,12 @@ def test_configs_complete():
         assert isinstance(cfg, Config), env_id
         assert cfg.env_id == env_id
         assert cfg.batch_size % cfg.n_minibatches == 0, env_id
+
+
+def test_logger_accepts_tensor_values(tmp_path):
+    # Students may return 0-dim tensors instead of floats from ppo_update; the log must still save.
+    log = Logger(str(tmp_path / "log.json"))
+    log.log_update(100, {"approx_kl": torch.tensor(0.01), "clip_frac": 0.1})
+    log.save()
+    with open(tmp_path / "log.json") as f:
+        assert json.load(f)["updates"][0]["approx_kl"] == pytest.approx(0.01)
