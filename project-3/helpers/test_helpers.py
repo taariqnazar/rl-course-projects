@@ -99,6 +99,19 @@ def test_truncation_bootstraps_reward():
     assert torch.allclose(r[d == 0], torch.tensor(1.0))
 
 
+def test_collect_rollout_logs_episode_returns():
+    # A random CartPole policy fails after about 20 steps, so 2 x 64 steps contain finished episodes.
+    cfg = small_config(n_steps=64)
+    env = make_env(cfg, seed=0)
+    agent = ActorCritic(env.single_observation_space, env.single_action_space, cfg.hidden)
+    obs, _ = env.reset(seed=0)
+    logger = Logger(None)
+    rollout, _, _ = collect_rollout(env, agent, torch.as_tensor(obs, dtype=torch.float32),
+                                    cfg, logger, 0)
+    assert len(logger.episodes) == int(rollout.dones.sum())
+    assert all(ret >= 1 for _, ret in logger.episodes)
+
+
 def test_logger_roundtrip(tmp_path):
     path = str(tmp_path / "log.json")
     log = Logger(path)

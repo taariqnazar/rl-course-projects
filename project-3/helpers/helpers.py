@@ -217,9 +217,10 @@ def collect_rollout(env, agent: ActorCritic, obs: torch.Tensor, cfg: Config,
                 final_obs = torch.as_tensor(final_obs, dtype=torch.float32)
                 reward[torch.as_tensor(cut)] += cfg.gamma * agent.get_value(final_obs)
 
-            if "episode" in info:
-                for i in np.flatnonzero(info["_episode"]):
-                    logger.log_episode(global_step, float(info["episode"]["r"][i]))
+            if "final_info" in info and "episode" in info["final_info"]:
+                ep = info["final_info"]
+                for i in np.flatnonzero(ep["_episode"]):
+                    logger.log_episode(global_step, float(ep["episode"]["r"][i]))
 
             for k, v in [("obs", obs), ("actions", action), ("log_probs", log_prob),
                          ("rewards", reward), ("values", value),
