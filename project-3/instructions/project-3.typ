@@ -84,7 +84,7 @@ _Remark on time limits._ Many environments cut episodes off after a fixed number
 
 #lead[PPO reuses each batch of data for several gradient steps, but stops the policy from moving too far from the policy that collected it.]
 
-Let $pi_(theta_"old")$ be the policy that collected the data and $r_t (theta) = pi_theta (a_t | s_t) slash pi_(theta_"old") (a_t | s_t)$ the probability ratio.
+Let $pi_(theta_"old")$ be the policy that collected the data and $r_t (theta) = pi_theta (a_t | s_t) slash pi_(theta_"old") (a_t | s_t)$ the probability ratio (the papers' notation; not to be confused with the reward $r_t$).
 
 + Show that the gradient of $L^"CPI" (theta) = hat(EE)_t [r_t (theta) hat(A)_t]$ at $theta = theta_"old"$ equals the policy-gradient estimate $hat(EE)_t [nabla_theta log pi_theta (a_t | s_t) hat(A)_t]$. Why is the ratio needed once $theta != theta_"old"$, and why is it unsafe to take many gradient steps on $L^"CPI"$?
 + PPO maximises
