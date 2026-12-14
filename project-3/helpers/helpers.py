@@ -43,8 +43,6 @@ class Config:
     c2: float             # entropy-bonus coefficient
     max_grad_norm: float = 0.5
     hidden: int = 64
-    normalize_obs: bool = False
-    normalize_reward: bool = False
 
     @property
     def batch_size(self) -> int:
@@ -55,19 +53,17 @@ class Config:
         return self.batch_size // self.n_minibatches
 
 
-_DISCRETE = dict(n_envs=8, n_steps=128, gamma=0.99, lam=0.95, lr=2.5e-4, n_epochs=4,
-                 n_minibatches=4, clip_eps=0.2, c1=0.5, c2=0.01)
-_CONTINUOUS = dict(n_envs=1, n_steps=2048, gamma=0.99, lam=0.95, lr=3e-4, n_epochs=10,
-                   n_minibatches=32, clip_eps=0.2, c1=0.5, c2=0.0,
-                   normalize_obs=True, normalize_reward=True)
-
-# Tested settings for every environment used in the project.
+# Tested settings for every environment used in the project (see the README for timings).
+_DISCRETE = dict(n_envs=8, n_steps=256, n_minibatches=32, n_epochs=4, lr=3e-4,
+                 clip_eps=0.2, c1=0.5, c2=0.01)
 CONFIGS: dict[str, Config] = {
-    "CartPole-v1": Config("CartPole-v1", total_steps=100_000, **_DISCRETE),
-    "LunarLander-v3": Config("LunarLander-v3", total_steps=1_000_000, **_DISCRETE),
-    "MountainCar-v0": Config("MountainCar-v0", total_steps=500_000, **_DISCRETE),
-    "LunarLanderContinuous-v3": Config("LunarLanderContinuous-v3", total_steps=1_000_000, **_CONTINUOUS),
-    "Pendulum-v1": Config("Pendulum-v1", total_steps=300_000, **_CONTINUOUS),
+    "CartPole-v1": Config("CartPole-v1", total_steps=200_000, gamma=0.99, lam=0.95, **_DISCRETE),
+    "LunarLander-v3": Config("LunarLander-v3", total_steps=1_000_000, gamma=0.999, lam=0.98, **_DISCRETE),
+    "MountainCar-v0": Config("MountainCar-v0", total_steps=500_000, gamma=0.999, lam=0.98, **_DISCRETE),
+    "LunarLanderContinuous-v3": Config("LunarLanderContinuous-v3", total_steps=1_000_000, gamma=0.999,
+                                       lam=0.98, **{**_DISCRETE, "c2": 0.0}),
+    "Pendulum-v1": Config("Pendulum-v1", total_steps=300_000, n_envs=4, n_steps=1024, n_minibatches=64,
+                          n_epochs=10, lr=1e-3, gamma=0.9, lam=0.95, clip_eps=0.2, c1=0.5, c2=0.0),
 }
 
 
@@ -78,20 +74,10 @@ CONFIGS: dict[str, Config] = {
 def make_env(cfg: Config, seed: int) -> gym.vector.SyncVectorEnv:
     """N copies of cfg.env_id, stepped together.
 
-    Finished episodes are reset automatically. Episode returns are recorded
-    before any reward normalisation, so they are the true returns.
+    Finished episodes are reset automatically, and their returns are recorded.
     """
     def thunk():
-        env = gym.make(cfg.env_id)
-        env = gym.wrappers.RecordEpisodeStatistics(env)
-        if cfg.normalize_obs:
-            env = gym.wrappers.NormalizeObservation(env)
-            env = gym.wrappers.TransformObservation(env, lambda o: np.clip(o, -10, 10),
-                                                    env.observation_space)
-        if cfg.normalize_reward:
-            env = gym.wrappers.NormalizeReward(env, gamma=cfg.gamma)
-            env = gym.wrappers.TransformReward(env, lambda r: float(np.clip(r, -10, 10)))
-        return env
+        return gym.wrappers.RecordEpisodeStatistics(gym.make(cfg.env_id))
 
     env = gym.vector.SyncVectorEnv([thunk for _ in range(cfg.n_envs)],
                                    autoreset_mode=gym.vector.AutoresetMode.SAME_STEP)

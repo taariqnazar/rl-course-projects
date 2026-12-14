@@ -7,6 +7,7 @@ import numpy as np
 import torch
 
 from helpers import (
+    CONFIGS,
     ActorCritic,
     Config,
     Logger,
@@ -137,3 +138,12 @@ def test_run_seeds_spawn(tmp_path):
     paths = run_seeds(dummy_train, small_config(), [0, 1], str(tmp_path), n_procs=2)
     assert len(paths) == 2
     assert all(os.path.exists(p) for p in paths)
+
+
+def test_configs_complete():
+    expected = {"CartPole-v1", "LunarLander-v3", "MountainCar-v0", "LunarLanderContinuous-v3", "Pendulum-v1"}
+    assert set(CONFIGS) == expected
+    for env_id, cfg in CONFIGS.items():
+        assert isinstance(cfg, Config), env_id
+        assert cfg.env_id == env_id
+        assert cfg.batch_size % cfg.n_minibatches == 0, env_id
