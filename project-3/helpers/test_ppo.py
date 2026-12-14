@@ -6,7 +6,7 @@ Run all of them with `pytest test_ppo.py`, or one exercise at a time:
     pytest test_ppo.py -k update    # B2: ppo_update
 
 Every test uses a tiny example that you can work out by hand with the
-equations from Part A. If a test fails, do the example on paper first.
+equations in the instructions. If a test fails, do the example on paper first.
 """
 import math
 

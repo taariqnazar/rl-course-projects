@@ -40,12 +40,12 @@ pytest test_ppo.py -k update    # B2: ppo_update
 pytest test_ppo.py              # everything
 ```
 
-Each test is a small example. If one fails, read it and work the example out on paper with the equations from Part A.
+Each test is a small example. If one fails, read it and work the example out on paper with the equations in the instructions.
 
-**2. Smoke test on CartPole.** This takes about a minute:
+**2. Smoke test on CartPole.** This takes under a minute:
 
 ```sh
-python ppo.py --env CartPole-v1 --seeds 0 1 2
+python ppo.py --env CartPole-v1
 ```
 
 The return should approach 500. If it does not, see the checklist below before going on to Lunar Lander.
@@ -62,7 +62,7 @@ seed 0 | step   163840 | return    -62.7 | KL 0.011 | clip 0.13 | ent 0.91 | EV 
 
 `return` is the average return of the last 20 episodes. `KL`, `clip`, `ent` and `EV` are the diagnostics explained below. Press Ctrl-C to stop.
 
-By **200 000 steps** (a minute or two), a correct implementation shows all of these. With the reference solution, every one of 5 seeds did:
+By **200 000 steps** (a minute or two), a correct implementation shows all of these. Five runs of the reference solution all did:
 
 - `return` has risen from about −150 to above 0 (−50 at the very least),
 - `KL` is small and positive, about 0.001–0.01,
@@ -72,42 +72,33 @@ By **200 000 steps** (a minute or two), a correct implementation shows all of th
 
 If not, stop and look at the checklist at the end of this page before you start long runs.
 
-**4. Full runs.** Several seeds run in parallel, one per process:
+**4. Let it finish.** If the early check looks right, let the run go on to the end. Every other environment works the same way: change `--env`.
 
-```sh
-python ppo.py --env LunarLander-v3 --seeds 0 1 2 3 4
-python ppo.py --env LunarLander-v3 --seeds 0 1 2 --lam 0 --tag lam0      # B4
-```
-
-Each run writes its log to `runs/<env>/<tag>/seed<n>.json` (the tag is `default` unless you give `--tag`). Run `python ppo.py --help` for all options. The settings for each environment are in `CONFIGS` in `helpers.py`.
+Each run writes its log to `runs/<env>/<tag>/seed<n>.json` (the tag is `default` unless you give `--tag`, and the seed is 0 unless you give `--seeds`). Give a new `--tag` if you want to keep an earlier run. Run `python ppo.py --help` for all options. The settings for each environment are in `CONFIGS` in `helpers.py`.
 
 ## Timing
 
-Measured with the reference solution on an Apple M4 Pro (plugged in), with all seeds in parallel. A typical laptop is slower and has fewer cores, so allow roughly five times as long. On battery power, many laptops are much slower again.
+One run with the reference solution, measured on an Apple M4 Pro (plugged in). A typical laptop needs roughly three times as long, and many laptops are much slower again on battery power.
 
 | Exercise | Command | M4 Pro | Typical laptop |
 |---|---|---|---|
-| B2 | `--env CartPole-v1 --seeds 0 1 2` | 12 s | 1 min |
-| B3 | `--env LunarLander-v3 --seeds 0 1 2 3 4` | 1.2 min | 5–10 min |
-| B4 | `--env LunarLander-v3 --seeds 0 1 2 --lam 0` (and `--lam 1`) | 1 min each | 5 min each |
-| C1 | `--env LunarLanderContinuous-v3 --seeds 0 1 2` | 1.5 min | 5–10 min |
-| C1 | `--env Pendulum-v1 --seeds 0 1 2` | 40 s | 3 min |
-| C2 | `--env MountainCar-v0 --seeds 0 1 2` | 30 s | 3 min |
-
-In total, well under an hour on a laptop.
+| B2 | `python ppo.py --env CartPole-v1` | 10 s | 30 s |
+| B3 | `python ppo.py --env LunarLander-v3` | 1.2 min | 3–5 min |
+| C1 | `python ppo.py --env LunarLanderContinuous-v3` | 1.5 min | 5 min |
+| C1 | `python ppo.py --env Pendulum-v1` | 40 s | 2 min |
+| C2 | `python ppo.py --env MountainCar-v0` | 30 s | 1.5 min |
 
 ## Plotting
 
 ```python
-import glob
 import numpy as np
 import matplotlib.pyplot as plt
-from helpers import load_runs, plot_mean_std, plot_diagnostics
+from helpers import load_runs, plot_diagnostics
 
-x = np.linspace(0, 1_000_000, 200)                                     # steps
-runs = load_runs(sorted(glob.glob("runs/LunarLander-v3/default/seed*.json")), x)   # (n_seeds, len(x))
+x = np.linspace(0, 1_000_000, 200)                                  # steps
+returns = load_runs(["runs/LunarLander-v3/default/seed0.json"], x)[0]   # one run
 fig, ax = plt.subplots()
-plot_mean_std(ax, x, runs, label="PPO")
+ax.plot(x, returns, label="PPO")
 ax.axhline(200, linestyle="--", color="grey")
 ax.set_xlabel("Environment steps"); ax.set_ylabel("Return"); ax.legend()
 
