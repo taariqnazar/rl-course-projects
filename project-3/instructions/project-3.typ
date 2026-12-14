@@ -31,9 +31,8 @@ The goal is to learn to turn an RL algorithm written in standard notation into w
 
 - *Part A* builds the theory behind the algorithm. A1 shows why the policy gradient can use an advantage instead of the return. A2 shows how to estimate the advantage from rewards and a learned value function. A3 explains the clipped PPO objective that uses these estimates.
 - *Part B* turns Algorithm 1 into code, one line at a time. B1 computes the advantage estimates, B2 the loss and the update, and B3 trains the agent on Lunar Lander and checks that it learns.
-- *Part C* runs the same code on other environments, to see where it works without change and where it fails.
 
-Everything around the algorithm, such as the environments, the networks and the logging, is provided, so your time goes into the algorithm itself. When you are done, you should be able to read the description of a similar algorithm and implement it yourself.
+Everything around the algorithm, such as the environments, the networks and the logging, is provided, so your time goes into the algorithm itself. When you are done, you should be able to read the description of a similar algorithm and implement it yourself. The helpers also have settings for other environments, including ones with continuous actions, if you want to try your code on them (not graded).
 
 = Instructions
 
@@ -96,9 +95,9 @@ The ratio is written $rho_t$ to keep it apart from the reward $r_t$.
   )
 ]
 
-= Part A: Theory (25 p)
+= Part A: Theory (30 p)
 
-== A1. Baselines #pts(8)
+== A1. Baselines #pts(10)
 
 The policy-gradient theorem (Sutton & Barto, §13.2–13.3) gives, without the factor $gamma^t$,
 
@@ -108,7 +107,7 @@ $ nabla_theta J(theta) = EE_pi [sum_t nabla_theta log pi_theta (a_t | s_t) G_t],
   $ EE_(a tilde pi_theta (dot | s)) [nabla_theta log pi_theta (a | s) b(s)] = 0. $
 + So $G_t$ can be replaced by $G_t - V^pi (s_t)$, whose expectation given $s_t, a_t$ is $A^pi (s_t, a_t)$. Why does this reduce the variance of the gradient estimate? How does the sign of the advantage affect the update?
 
-== A2. Estimating the advantage #pts(7)
+== A2. Estimating the advantage #pts(8)
 
 You have one trajectory $s_0, a_0, r_0, s_1, dots$ and an estimate $V$ of $V^pi$.
 
@@ -116,47 +115,33 @@ You have one trajectory $s_0, a_0, r_0, s_1, dots$ and an estimate $V$ of $V^pi$
 + Give an estimate that uses all rewards from $t$ onwards and does not use $V(s_(t+1)), V(s_(t+2)), dots$.
 + Which of the two is biased when $V != V^pi$, and which has the higher variance? Explain.
 
-== A3. The PPO objective #pts(10)
+== A3. The PPO objective #pts(12)
 
 + Show that at $theta = theta_old$ the gradient of $hat(EE)_t [rho_t (theta) hat(A)_t]$ equals $hat(EE)_t [nabla_theta log pi_theta (a_t | s_t) hat(A)_t]$. Why is the ratio needed when $theta != theta_old$?
 + Sketch one term $min(rho hat(A), clip(rho, 1 - epsilon, 1 + epsilon) hat(A))$ of $L^"CLIP"$ as a function of $rho$, once for $hat(A) > 0$ and once for $hat(A) < 0$ ($epsilon = 0.2$). Mark where its gradient is zero. Explain how this limits the size of a policy update.
 + What is the role of each of the three terms in $L(theta, phi.alt)$? Why are the advantages normalised per minibatch?
 
-= Part B: Implementation (55 p)
+= Part B: Implementation (70 p)
 
 Implement the three functions in `ppo.py`. The tests in `test_ppo.py` check each of them.
 
-== B1. Advantage estimation #pts(10)
+== B1. Advantage estimation #pts(15)
 
 + Implement `compute_gae` (line 4 of Algorithm 1). All tests in `pytest test_ppo.py -k gae` must pass.
 + In your report, show your function and explain how it handles a step where the episode ends ($d_t = 1$) and the last step of the rollout ($t = T - 1$).
 
-== B2. The PPO loss and update #pts(20)
+== B2. The PPO loss and update #pts(25)
 
 + Implement `ppo_loss` (line 9) and `ppo_update` (lines 5–12). All tests in `test_ppo.py` must pass.
 + Train on CartPole (`python ppo.py --env CartPole-v1`, under a minute) and plot the learning curve. The return should reach the maximum of 500. If it does not, use the checklist in the helpers README before you continue.
 
-== B3. Lunar Lander #pts(25)
+== B3. Lunar Lander #pts(30)
 
 An episode of `LunarLander-v3` with return 200 or more counts as solved.
 
 + Start training (`python ppo.py --env LunarLander-v3`). After 200k steps, compare the status line with the early-check targets in the helpers README. Stop and fix your code if it does not meet them.
 + Let the run finish (1M steps) and plot the learning curve with a line at 200. Compare it with @fig-reference.
 + Plot the diagnostics of your run (helper: `plot_diagnostics`). Explain what the approximate KL divergence, the clip fraction, the entropy and the explained variance tell you about the training.
-
-= Part C: Other environments (20 p)
-
-Run your unchanged `ppo.py` on other environments by changing `--env`. The settings for each environment are in `helpers.CONFIGS`.
-
-== C1. Continuous actions #pts(10)
-
-+ Train on `LunarLanderContinuous-v3` or `Pendulum-v1` and plot the learning curve.
-+ For continuous actions the policy is a Gaussian, $pi_theta (a | s) = cal(N)(mu_theta (s), "diag"(sigma^2))$. Write down $log pi_theta (a | s)$ for a $d$-dimensional action. Why did `compute_gae`, `ppo_loss` and `ppo_update` not need any change?
-
-== C2. When PPO fails #pts(10)
-
-+ Train on `MountainCar-v0` and plot the learning curve.
-+ PPO is not expected to solve this task. Semi-gradient Sarsa with tile coding solved it in Project 2. Explain the difference. Consider what the agent observes before it first reaches the goal, and what made Sarsa explore. Suggest one change that could make PPO succeed; you do not need to implement it.
 
 #figure(
   image("figures/reference-lunarlander.svg", width: 70%),

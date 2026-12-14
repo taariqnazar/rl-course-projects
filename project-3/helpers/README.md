@@ -84,9 +84,9 @@ One run with the reference solution, measured on an Apple M4 Pro (plugged in). A
 |---|---|---|---|
 | B2 | `python ppo.py --env CartPole-v1` | 10 s | 30 s |
 | B3 | `python ppo.py --env LunarLander-v3` | 1.2 min | 3–5 min |
-| C1 | `python ppo.py --env LunarLanderContinuous-v3` | 1.5 min | 5 min |
-| C1 | `python ppo.py --env Pendulum-v1` | 40 s | 2 min |
-| C2 | `python ppo.py --env MountainCar-v0` | 30 s | 1.5 min |
+| optional | `python ppo.py --env LunarLanderContinuous-v3` | 1.5 min | 5 min |
+| optional | `python ppo.py --env Pendulum-v1` | 40 s | 2 min |
+| optional | `python ppo.py --env MountainCar-v0` | 30 s | 1.5 min |
 
 ## Plotting
 
