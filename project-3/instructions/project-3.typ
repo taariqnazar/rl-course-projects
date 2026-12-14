@@ -25,11 +25,20 @@
   #link("mailto:taariq.nazar@math.su.se")[taariq.nazar\@math.su.se]
 ]
 
+= What this project is about
+
+The goal is to learn to turn an RL algorithm written in standard notation into working code, using proximal policy optimization (PPO) as the example. Algorithm 1 below is the description you implement, and each part of the project builds one piece of it.
+
+- *Part A* builds the theory behind the algorithm. A1 shows why the policy gradient can use an advantage instead of the return. A2 shows how to estimate the advantage from rewards and a learned value function. A3 explains the clipped PPO objective that uses these estimates.
+- *Part B* turns Algorithm 1 into code, one line at a time. B1 computes the advantage estimates, B2 the loss and the update, and B3 trains the agent on Lunar Lander and checks that it learns.
+- *Part C* runs the same code on other environments, to see where it works without change and where it fails.
+
+Everything around the algorithm, such as the environments, the networks and the logging, is provided, so your time goes into the algorithm itself. When you are done, you should be able to read the description of a similar algorithm and implement it yourself.
+
 = Instructions
 
 Hand in a single typed PDF with your answers, plots and tables, and your code as an appendix. Keep answers short. A plot plus two sentences beats a page of text. See the #link("https://github.com/taariqnazar/rl-course-projects#writing-your-report")[repository README] for how to write the report.
 
-In this project you implement proximal policy optimization (PPO) from its standard description below and train it on Lunar Lander. Part A covers the theory, Part B the implementation, and Part C applies your implementation to other environments.
 
 Use *Python with PyTorch and Gymnasium*. The helper code at #link("https://github.com/taariqnazar/rl-course-projects/tree/main/project-3/helpers")[`github.com/taariqnazar/rl-course-projects`] (folder `project-3/helpers`) provides everything except the algorithm: environments, networks, rollout collection, logging and plotting. You write three functions in `ppo.py`. The tests in `test_ppo.py` check them. The helpers README explains installation and how to run the code.
 
@@ -41,7 +50,7 @@ A late submission loses 15 points. A failed submission that is resubmitted loses
 
 = Notation
 
-The policy $pi_theta (a | s)$ and the value function $V_phi.alt (s)$ are neural networks with parameters $theta$ and $phi.alt$. At time $t$ the agent is in state $s_t$, takes action $a_t tilde pi_theta (dot | s_t)$ and receives reward $r_t$ (Sutton & Barto write $R_(t+1)$). We write $d_t = 1$ if the episode ends at step $t$ and $d_t = 0$ otherwise. The discount is $gamma$.
+The policy $pi_theta (a | s)$ is a neural network with parameters $theta$. A second network $V_phi.alt (s)$ with parameters $phi.alt$ is *an estimate of the value function* $V^pi (s)$ of the current policy, learned from data. It is not the true value function, and every quantity computed from it is an estimate too. At time $t$ the agent is in state $s_t$, takes action $a_t tilde pi_theta (dot | s_t)$ and receives reward $r_t$ (Sutton & Barto write $R_(t+1)$). We write $d_t = 1$ if the episode ends at step $t$ and $d_t = 0$ otherwise. The discount is $gamma$.
 
 The *advantage* of action $a$ in state $s$ is $A^pi (s, a) = Q^pi (s, a) - V^pi (s)$: how much better $a$ is than the policy's average action in $s$. An estimate of $A^pi (s_t, a_t)$ computed from data is written $hat(A)_t$, and $hat(EE)_t [dots]$ is the average over the time steps in a batch of data.
 
