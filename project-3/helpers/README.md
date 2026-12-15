@@ -120,7 +120,7 @@ plot_diagnostics("runs/LunarLander-v3/default/seed0.json")              # KL, cl
 
 | Symptom | Likely cause |
 |---|---|
-| Return gets *worse* over time, entropy collapses quickly | Sign error: the loss must be *minus* the objective $L^{CLIP}$. |
+| Return gets *worse* over time, entropy collapses quickly | Sign error: the loss must be *minus* the objective $L$. |
 | `KL` and `clip` huge from the first update | Ratio computed as `new_log_prob / old_log_prob`. The ratio of probabilities is `exp(new_log_prob - old_log_prob)`. |
 | Tests pass, but learning is slow or erratic | `optimizer.zero_grad()` missing, so gradients from earlier minibatches pile up. |
 | `EV` stays negative on Lunar Lander | Value targets wrong: `returns` must be `advantages + values`, computed *before* normalising the advantages. |

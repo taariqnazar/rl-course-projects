@@ -38,7 +38,6 @@ Everything around the algorithm, such as the environments, the networks and the 
 
 Hand in a single typed PDF with your answers, plots and tables, and your code as an appendix. Keep answers short. A plot plus two sentences beats a page of text. See the #link("https://github.com/taariqnazar/rl-course-projects#writing-your-report")[repository README] for how to write the report.
 
-
 Use *Python with PyTorch and Gymnasium*. The helper code at #link("https://github.com/taariqnazar/rl-course-projects/tree/main/project-3/helpers")[`github.com/taariqnazar/rl-course-projects`] (folder `project-3/helpers`) provides everything except the algorithm: environments, networks, rollout collection, logging and plotting. You write three functions in `ppo.py`. The tests in `test_ppo.py` check them. The helpers README explains installation and how to run the code.
 
 The project is worth 100 points and you need at least 50 to pass. The _Grading Criteria_ document on the course page explains how this project counts towards your final grade.
@@ -113,7 +112,7 @@ You have one trajectory $s_0, a_0, r_0, s_1, dots$ and an estimate $V$ of $V^pi$
 
 + Give an estimate $hat(A)_t$ of $A^pi (s_t, a_t)$ that uses only $r_t$ and $V$.
 + Give an estimate that uses all rewards from $t$ onwards and does not use $V(s_(t+1)), V(s_(t+2)), dots$.
-+ Which of the two is biased when $V != V^pi$, and which has the higher variance? Explain.
++ Suppose $V != V^pi$ and each estimate is used in place of $A^pi (s_t, a_t)$ in the policy gradient. Which of the two gives a biased gradient, and which has the higher variance? Explain, using A1.
 
 == A3. The PPO objective #pts(12)
 
@@ -141,7 +140,7 @@ An episode of `LunarLander-v3` with return 200 or more counts as solved.
 
 + Start training (`python ppo.py --env LunarLander-v3`). After 200k steps, compare the status line with the early-check targets in the helpers README. Stop and fix your code if it does not meet them.
 + Let the run finish (1M steps) and plot the learning curve with a line at 200. Compare it with @fig-reference.
-+ Plot the diagnostics of your run (helper: `plot_diagnostics`). Explain what the approximate KL divergence, the clip fraction and the explained variance tell you about the training.
++ Plot the diagnostics of your run (helper: `plot_diagnostics`). Explain what the approximate KL divergence, the clip fraction and the explained variance show about your run.
 
 #figure(
   image("figures/reference-lunarlander.svg", width: 70%),
