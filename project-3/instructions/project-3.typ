@@ -38,7 +38,6 @@ Everything around the algorithm, such as the environments, the networks and the 
 
 Hand in a single typed PDF with your answers, plots and tables, and your code as an appendix. Keep answers short. A plot plus two sentences beats a page of text. See the #link("https://github.com/taariqnazar/rl-course-projects#writing-your-report")[repository README] for how to write the report.
 
-
 Use *Python with PyTorch and Gymnasium*. The helper code at #link("https://github.com/taariqnazar/rl-course-projects/tree/main/project-3/helpers")[`github.com/taariqnazar/rl-course-projects`] (folder `project-3/helpers`) provides everything except the algorithm: environments, networks, rollout collection, logging and plotting. You write three functions in `ppo.py`. The tests in `test_ppo.py` check them. The helpers README explains installation and how to run the code.
 
 The project is worth 100 points and you need at least 50 to pass. The _Grading Criteria_ document on the course page explains how this project counts towards your final grade.
@@ -49,7 +48,7 @@ A late submission loses 15 points. A failed submission that is resubmitted loses
 
 = Notation
 
-The policy $pi_theta (a | s)$ is a neural network with parameters $theta$. A second network $V_phi.alt (s)$ with parameters $phi.alt$ is *an estimate of the value function* $V^pi (s)$ of the current policy, learned from data. It is not the true value function, and every quantity computed from it is an estimate too. At time $t$ the agent is in state $s_t$, takes action $a_t tilde pi_theta (dot | s_t)$ and receives reward $r_t$ (Sutton & Barto write $R_(t+1)$). We write $d_t = 1$ if the episode ends at step $t$ and $d_t = 0$ otherwise. The discount is $gamma$.
+The policy $pi_theta (a | s)$ is a neural network with parameters $theta$. A second network $V_phi.alt (s)$ with parameters $phi.alt$ is *an estimate of the value function* $V^pi (s)$ of the current policy, learned from data. It is not the true value function, and every quantity computed from it is an estimate too. At time $t$ the agent is in state $s_t$, takes action $a_t tilde pi_theta (dot | s_t)$ and receives reward $r_t$ (Sutton & Barto write $R_(t+1)$). We write $d_t = 1$ if $s_(t+1)$ is a terminal state and $d_t = 0$ otherwise. As in Sutton & Barto, a terminal state is absorbing: the agent stays there and receives reward 0 forever, so its value is 0. The factor $(1 - d_t)$ below sets that value to zero. The discount is $gamma$.
 
 The *advantage* of action $a$ in state $s$ is $A^pi (s, a) = Q^pi (s, a) - V^pi (s)$: how much better $a$ is than the policy's average action in $s$. An estimate of $A^pi (s_t, a_t)$ computed from data is written $hat(A)_t$, and $hat(EE)_t [dots]$ is the average over the time steps in a batch of data.
 
@@ -57,7 +56,7 @@ The *advantage* of action $a$ in state $s$ is $A^pi (s, a) = Q^pi (s, a) - V^pi 
 
 $ delta_t = r_t + gamma (1 - d_t) V_phi.alt (s_(t+1)) - V_phi.alt (s_t), quad quad hat(A)_t = delta_t + gamma lambda (1 - d_t) hat(A)_(t+1), $
 
-computed backwards from the last step of the data. Episodes that are cut off by a time limit are handled by the helpers. Treat every episode end with $d_t = 1$ the same way.
+computed backwards from the last step of the data. An episode cut off by a time limit does not end in a terminal state. The helpers handle this case by adding $gamma V_phi.alt (s_(t+1))$ to $r_t$, so you can treat every $d_t = 1$ in the data the same way.
 
 *Objective.* Let $pi_(theta_old)$ be the policy that collected the data, and let $rho_t (theta) = pi_theta (a_t | s_t) slash pi_(theta_old) (a_t | s_t)$ be the probability ratio. PPO maximises
 
@@ -67,9 +66,9 @@ where
 
 $ L^"CLIP" (theta) &= hat(EE)_t [min(rho_t (theta) hat(A)_t, thin clip(rho_t (theta), 1 - epsilon, 1 + epsilon) hat(A)_t)], \
   L^"VF" (phi.alt) &= hat(EE)_t [1/2 (V_phi.alt (s_t) - hat(G)_t)^2], quad hat(G)_t = hat(A)_t + V_(phi.alt_old) (s_t), \
-  H(theta) &= hat(EE)_t [cal(H)(pi_theta (dot | s_t))] quad "(mean entropy of the policy)". $
+  H(theta) &= hat(EE)_t [cal(H)(pi_theta (dot | s_t))], quad cal(H)(pi_theta (dot | s)) = - sum_a pi_theta (a | s) log pi_theta (a | s). $
 
-The ratio is written $rho_t$ to keep it apart from the reward $r_t$.
+The ratio is written $rho_t$ to keep it apart from the reward $r_t$. The term $cal(H)$ is the entropy of the action distribution in state $s$. It is largest when all actions are equally likely and 0 when the policy always picks the same action. Adding $c_2 H(theta)$ rewards the policy for staying random, so it keeps exploring instead of committing to one action too early. For continuous actions the sum becomes an integral.
 
 #rule[
   #set par(justify: false)
@@ -113,13 +112,13 @@ You have one trajectory $s_0, a_0, r_0, s_1, dots$ and an estimate $V$ of $V^pi$
 
 + Give an estimate $hat(A)_t$ of $A^pi (s_t, a_t)$ that uses only $r_t$ and $V$.
 + Give an estimate that uses all rewards from $t$ onwards and does not use $V(s_(t+1)), V(s_(t+2)), dots$.
-+ Which of the two is biased when $V != V^pi$, and which has the higher variance? Explain.
++ Suppose $V != V^pi$ and each estimate is used in place of $A^pi (s_t, a_t)$ in the policy gradient. Which of the two gives a biased gradient, and which has the higher variance? Explain, using A1.
 
 == A3. The PPO objective #pts(12)
 
 + Show that at $theta = theta_old$ the gradient of $hat(EE)_t [rho_t (theta) hat(A)_t]$ equals $hat(EE)_t [nabla_theta log pi_theta (a_t | s_t) hat(A)_t]$. Why is the ratio needed when $theta != theta_old$?
 + Sketch one term $min(rho hat(A), clip(rho, 1 - epsilon, 1 + epsilon) hat(A))$ of $L^"CLIP"$ as a function of $rho$, once for $hat(A) > 0$ and once for $hat(A) < 0$ ($epsilon = 0.2$). Mark where its gradient is zero. Explain how this limits the size of a policy update.
-+ What is the role of each of the three terms in $L(theta, phi.alt)$? Why are the advantages normalised per minibatch?
++ What is the role of $L^"CLIP"$ and of $L^"VF"$ in $L(theta, phi.alt)$? Why are the advantages normalised per minibatch?
 
 = Part B: Implementation (70 p)
 
@@ -141,7 +140,7 @@ An episode of `LunarLander-v3` with return 200 or more counts as solved.
 
 + Start training (`python ppo.py --env LunarLander-v3`). After 200k steps, compare the status line with the early-check targets in the helpers README. Stop and fix your code if it does not meet them.
 + Let the run finish (1M steps) and plot the learning curve with a line at 200. Compare it with @fig-reference.
-+ Plot the diagnostics of your run (helper: `plot_diagnostics`). Explain what the approximate KL divergence, the clip fraction, the entropy and the explained variance tell you about the training.
++ Plot the diagnostics of your run (helper: `plot_diagnostics`). Explain what the approximate KL divergence, the clip fraction and the explained variance show about your run.
 
 #figure(
   image("figures/reference-lunarlander.svg", width: 70%),
